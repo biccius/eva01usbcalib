@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <title>EVA01 - Clash Calibration</title>
+    <style>
+        :root {
+            --bg: #0a0c14;
+            --panel: #10131e;
+            --border: #1f3258;
+            --accent: #4aa8ff;
+            --green: #42d77d;
+            --red: #ff4d62;
+            --yellow: #ffb834;
+            --purple: #c084fc;
+            --text: #cde0f5;
+            --muted: #506a8a;
+            --grid: #192540;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            height: 100%
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font: 12px/1.4 Consolas, 'Courier New', monospace;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            background: #080a14;
+            flex-shrink: 0;
+        }
+
+        header h1 {
+            font-size: 13px;
+            color: var(--accent);
+            letter-spacing: 2px;
+            margin-right: 6px
+        }
+
+        button,
+        select,
+        input {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 5px 10px;
+            border-radius: 3px;
+            font: inherit;
+            font-size: 11px;
+        }
+
+        button {
+            cursor: pointer;
+            transition: border-color .15s, color .15s
+        }
+
+        button:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: var(--accent)
+        }
+
+        button:disabled {
+            opacity: .4;
+            cursor: not-allowed
+        }
+
+        button.primary {
+            border-color: var(--accent);
+            color: var(--accent)
+        }
+
+        button.danger {
+            border-color: var(--red);
+            color: var(--red)
+        }
+
+        button.green {
+            border-color: var(--green);
+            color: var(--green)
+        }
+
+        .sep {
+            width: 1px;
+            height: 18px;
+            background: var(--border)
+        }
+
+        .badge {
+            font-size: 10px;
+            padding: 2px 7px;
+            border-radius: 2px;
+            border: 1px solid;
+            font-weight: 600;
+            letter-spacing: 1px
+        }
+
+        .badge.ok {
+            background: #003318;
+            color: var(--green);
+            border-color: #005a30
+        }
+
+        .badge.err {
+            background: #330011;
+            color: var(--red);
+            border-color: #5a0020
+        }
+
+        .stats {
+            display: flex;
+            gap: 6px;
+            padding: 6px 12px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border);
+            background: #080a14;
+            flex-shrink: 0;
+        }
+
+        .st {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 3px 8px;
+            min-width: 78px;
+        }
+
+        .st .l {
+            font-size: 9px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .5px
+        }
+
+        .st .v {
+            font-size: 13px;
+            font-weight: 700
+        }
+
+        .st .v.hi {
+            color: var(--yellow)
+        }
+
+        .st .v.imp {
+            color: var(--purple)
+        }
+
+        main {
+            display: flex;
+            flex: 1;
+            min-height: 0
+        }
+
+        .charts {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+            padding: 8px 12px;
+            gap: 8px;
+            overflow: hidden;
+        }
+
+        .cp {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 6px 8px 4px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .cp h3 {
+            font-size: 9px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .cp h3 .legend {
+            color: var(--text);
+            font-weight: normal;
+            letter-spacing: .5px;
+            text-transform: none
+        }
+
+        .cp h3 .lg {
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            margin-left: 8px;
+            padding: 1px 4px;
+            border-radius: 3px;
+            user-select: none;
+            transition: opacity .15s, background .15s;
+        }
+
+        .cp h3 .lg:hover {
+            background: #192540
+        }
+
+        .cp h3 .lg.off {
+            opacity: .35;
+            text-decoration: line-through
+        }
+
+        .cp h3 .lg i {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%
+        }
+
+        .cp canvas {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            display: block
+        }
+
+        #dbg {
+            width: 340px;
+            min-width: 200px;
+            flex-shrink: 0;
+            border-left: 1px solid var(--border);
+            background: #070912;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #dbg .h {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        #dbg .h span {
+            font-size: 10px;
+            color: var(--muted);
+            flex: 1;
+            letter-spacing: 1px
+        }
+
+        #dbg-log {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 8px;
+            font-size: 10px;
+            line-height: 1.55
+        }
+
+        #dbg-log .info {
+            color: #5a8aaa
+        }
+
+        #dbg-log .ok {
+            color: var(--green)
+        }
+
+        #dbg-log .warn {
+            color: var(--yellow)
+        }
+
+        #dbg-log .err {
+            color: var(--red)
+        }
+
+        #dbg-log .fw {
+            color: #7090b0
+        }
+
+        #dbg-log .clash {
+            color: var(--purple);
+            font-weight: 700
+        }
+
+        #dbg-log .raw {
+            color: #3a5060;
+            font-size: 9px
+        }
+
+        .recbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 8px 12px;
+            border-top: 1px solid var(--border);
+            background: #080a14;
+            flex-shrink: 0;
+        }
+
+        .recbar .lbl {
+            color: var(--muted);
+            font-size: 10px;
+            letter-spacing: 1px
+        }
+
+        .recbar input[type=number] {
+            width: 42px;
+            padding: 3px 5px;
+            font-size: 10px
+        }
+
+        .recbar .cnt {
+            background: #0a1428;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            padding: 2px 7px;
+            font-size: 11px;
+            min-width: 24px;
+            display: inline-block;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .recbar .cnt.zero {
+            color: var(--muted)
+        }
+
+        .recbar .cnt.full {
+            color: var(--green)
+        }
+
+        .recbar .recst {
+            background: #0a1428;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            padding: 3px 9px;
+            font-size: 11px;
+            min-width: 180px;
+        }
+
+        .recbar .recst.live {
+            color: var(--red);
+            border-color: var(--red);
+            animation: blink 1s infinite
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: .4
+            }
+        }
+
+        .ctrlbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 6px 12px;
+            border-top: 1px solid var(--border);
+            background: #060810;
+            flex-shrink: 0;
+        }
+
+        .ctrlbar .lbl {
+            color: var(--muted);
+            font-size: 10px;
+            letter-spacing: 1px
+        }
+
+        .ctrlbar input[type=number] {
+            padding: 3px 5px;
+            font-size: 11px
+        }
+
+        #modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 2, 8, .88);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #modal.open {
+            display: flex
+        }
+
+        #modal .box {
+            background: var(--panel);
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            width: 92%;
+            max-width: 880px;
+            max-height: 88vh;
+            overflow: auto;
+            padding: 14px 18px;
+        }
+
+        #modal h2 {
+            font-size: 13px;
+            color: var(--accent);
+            letter-spacing: 2px;
+            margin-bottom: 6px
+        }
+
+        #modal .hdr {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        #modal table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-bottom: 10px
+        }
+
+        #modal th,
+        #modal td {
+            padding: 5px 8px;
+            text-align: left;
+            border-bottom: 1px solid #0e1828
+        }
+
+        #modal th {
+            color: var(--muted);
+            font-weight: normal;
+            font-size: 9px;
+            text-transform: uppercase
+        }
+
+        #modal td.num {
+            font-family: Consolas, monospace
+        }
+
+        #modal td b {
+            color: var(--purple)
+        }
+
+        #modal pre {
+            background: #000;
+            color: var(--green);
+            padding: 10px;
+            font-size: 11px;
+            line-height: 1.55;
+            max-height: 260px;
+            overflow: auto;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            white-space: pre-wrap;
+        }
+
+        #modal .actions {
+            display: flex;
+            gap: 6px;
+            margin: 8px 0 4px
+        }
+
+        .warn {
+            color: var(--yellow);
+            font-size: 10px;
+            padding: 6px 0
+        }
+
+        #tooltip {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            pointer-events: none;
+            background: rgba(8, 10, 20, .96);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 6px 10px;
+            font-size: 10px;
+            line-height: 1.65;
+            min-width: 110px;
+        }
+
+        #tooltip .tts {
+            color: var(--muted);
+            font-size: 9px;
+            margin-bottom: 3px;
+            padding-bottom: 2px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        #tooltip .trow {
+            display: flex;
+            align-items: center;
+            gap: 5px
+        }
+
+        #tooltip .tdot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0
+        }
+
+        #tooltip .tlbl {
+            color: var(--muted);
+            min-width: 44px
+        }
+
+        #tooltip .tval {
+            font-weight: 700
+        }
+
+        #tooltip .tunit {
+            color: var(--muted);
+            font-size: 9px
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>EVA01 · CLASH CALIB</h1>
+        <button id="btnCon" onclick="toggleConnect()">Connect</button>
+        <select id="selBaud">
+            <option value="115200" selected>115200</option>
+            <option value="230400">230400</option>
+            <option value="500000">500000</option>
+        </select>
+        <label style="font-size:10px;color:var(--muted);display:flex;align-items:center;gap:4px">
+            <input type="checkbox" id="chkAuto" checked> auto-stream
+        </label>
+        <label style="font-size:10px;color:var(--muted);display:flex;align-items:center;gap:4px">
+            <input type="checkbox" id="chkRaw"> raw serial
+        </label>
+        <div class="sep"></div>
+        <button class="green" onclick="manualStartStream()" id="btnStream"
+            title="Invia clash_explain + imu_stream 200 manualmente">▶ Stream</button>
+        <button onclick="setRate(50)">50Hz</button>
+        <button onclick="setRate(100)">100Hz</button>
+        <button onclick="setRate(200)">200Hz</button>
+        <button class="primary" onclick="setRate(400)" title="Consigliato per calibrazione">400Hz</button>
+        <button class="danger" onclick="stopStream()">Stop</button>
+        <div class="sep"></div>
+        <input id="cmdInput" type="text" placeholder="comando..." style="width:160px"
+            onkeydown="if(event.key==='Enter')sendManual()">
+        <button onclick="sendManual()">Send</button>
+        <div class="sep"></div>
+        <button onclick="clearCharts()">Clear</button>
+        <button onclick="downloadCSV()" title="Esporta buffer IMU come CSV">💾 CSV</button>
+        <button onclick="querySoglie()" title="Legge le soglie impulso correnti dalla spada (clash_explain)">📖
+            Soglie</button>
+        <span class="badge err" id="connBadge">DISCONNECTED</span>
+        <span id="rateBadge" class="badge ok" style="display:none">- Hz</span>
+    </header>
+
+    <div class="stats">
+        <div class="st">
+            <div class="l">|a|</div>
+            <div class="v" id="s_mag">-</div>
+        </div>
+        <div class="st">
+            <div class="l">|gyroXZ|</div>
+            <div class="v" id="s_gxz">-</div>
+        </div>
+        <div class="st">
+            <div class="l">shock g</div>
+            <div class="v" id="s_shk">-</div>
+        </div>
+        <div class="st">
+            <div class="l">intensity</div>
+            <div class="v hi" id="s_int">-</div>
+        </div>
+        <div class="st">
+            <div class="l">imp g·s</div>
+            <div class="v imp" id="s_imp">-</div>
+        </div>
+        <div class="st">
+            <div class="l">samples</div>
+            <div class="v" id="s_cnt">0</div>
+        </div>
+    </div>
+
+    <main>
+        <div class="charts">
+            <div class="cp">
+                <h3>Accelerazione (g)
+                    <span class="legend">
+                        <span class="lg" data-p="A" data-k="ax"><i style="background:#f05050"></i>ax</span>
+                        <span class="lg" data-p="A" data-k="ay"><i style="background:#50e080"></i>ay</span>
+                        <span class="lg" data-p="A" data-k="az"><i style="background:#5090ff"></i>az</span>
+                        <span class="lg" data-p="A" data-k="mag"><i style="background:#fff"></i>|a|</span>
+                    </span>
+                </h3>
+                <canvas id="cAcc"></canvas>
+            </div>
+            <div class="cp">
+                <h3>Velocità angolare (°/s)
+                    <span class="legend">
+                        <span class="lg" data-p="G" data-k="gx"><i style="background:#f05050"></i>gx</span>
+                        <span class="lg" data-p="G" data-k="gy"><i style="background:#50e080"></i>gy</span>
+                        <span class="lg" data-p="G" data-k="gz"><i style="background:#5090ff"></i>gz</span>
+                        <span class="lg" data-p="G" data-k="gxz"><i style="background:#fff"></i>|gXZ|</span>
+                    </span>
+                </h3>
+                <canvas id="cGyr"></canvas>
+            </div>
+            <div class="cp">
+                <h3>Impulso (g·s) + Shock HP (g) + Intensity (markers ai clash)
+                    <span class="legend">
+                        <span class="lg" data-p="I" data-k="impulse"><i style="background:#c084fc"></i>impulso</span>
+                        <span class="lg" data-p="I" data-k="shk"><i style="background:#ff8c00"></i>shockHP</span>
+                        <span class="lg" data-p="I" data-k="_markers"><i style="background:#00d4aa"></i>intensity</span>
+                    </span>
+                </h3>
+                <canvas id="cImp"></canvas>
+            </div>
+        </div>
+
+        <div id="dbg">
+            <div class="h">
+                <span>DEBUG LOG</span>
+                <button onclick="clearLog()" style="padding:2px 7px;font-size:9px">Clear</button>
+            </div>
+            <div id="dbg-log"></div>
+        </div>
+    </main>
+
+    <div class="ctrlbar">
+        <span class="lbl">⚙ SOGLIE SHOCK DETECTOR (da/verso spada):</span>
+        <label class="lbl">Trigger
+            <input id="curTrigger" type="number" value="0.600" step="0.01" min="0.05" style="width:58px">
+            g
+        </label>
+        <button onclick="sendThreshold('shock_trigger','curTrigger')" title="threshold clash shock_trigger &lt;v&gt;">→
+            spada</button>
+        <div class="sep"></div>
+        <label class="lbl">Light
+            <input id="curImpL" type="number" value="0.0080" step="0.0005" min="0.0001" style="width:68px">
+            g·s
+        </label>
+        <button onclick="sendThreshold('shock_imp_light','curImpL')" title="threshold clash shock_imp_light &lt;v&gt;">→
+            spada</button>
+        <label class="lbl">Medium
+            <input id="curImpM" type="number" value="0.0250" step="0.0005" min="0.0001" style="width:68px">
+            g·s
+        </label>
+        <button onclick="sendThreshold('shock_imp_medium','curImpM')"
+            title="threshold clash shock_imp_medium &lt;v&gt;">→ spada</button>
+        <label class="lbl">Strong
+            <input id="curImpS" type="number" value="0.0700" step="0.0005" min="0.0001" style="width:68px">
+            g·s
+        </label>
+        <button onclick="sendThreshold('shock_imp_strong','curImpS')"
+            title="threshold clash shock_imp_strong &lt;v&gt;">→ spada</button>
+        <button class="primary" onclick="sendAllThresholds()"
+            title="Invia trigger + light + medium + strong in sequenza">→ Tutte</button>
+        <button onclick="sendCmd('clash_sens save')" title="Persiste le soglie correnti su /calib.cfg">💾 Save</button>
+        <div class="sep"></div>
+        <label class="lbl">HP cutoff <input id="curHpHz" type="number" value="120" step="5" min="10" style="width:48px">
+            Hz</label>
+        <button onclick="sendThreshold('shock_hp_hz','curHpHz')" title="threshold clash shock_hp_hz &lt;v&gt;">→
+            spada</button>
+        <div class="sep"></div>
+        <label class="lbl">clash_sens scale <input id="sensScale" type="number" value="1.0" step="0.05" min="0.05"
+                style="width:46px"></label>
+        <button onclick="sendSensScale()"
+            title="clash_sens scale &lt;f&gt; — scala trigger+L/M/S insieme (relativo, RAM only)">Apply</button>
+    </div>
+
+    <div class="recbar">
+        <span class="lbl">📌 REC:</span>
+        <span id="recStatus" class="recst">— idle —</span>
+        <button class="danger" onclick="stopRec()" id="btnStop" style="display:none">■ Stop</button>
+        <div class="sep"></div>
+
+        <label class="lbl">Light <input type="number" id="tgtL" value="5" min="1" max="30"></label>
+        <button onclick="startRec('L')">▶ <span id="cntL" class="cnt zero">0</span></button>
+
+        <label class="lbl">Medium <input type="number" id="tgtM" value="5" min="1" max="30"></label>
+        <button onclick="startRec('M')">▶ <span id="cntM" class="cnt zero">0</span></button>
+
+        <label class="lbl">Strong <input type="number" id="tgtS" value="5" min="1" max="30"></label>
+        <button onclick="startRec('S')">▶ <span id="cntS" class="cnt zero">0</span></button>
+
+        <div class="sep"></div>
+        <label class="lbl">Debounce
+            <input type="number" id="debounceMs" value="800" min="100" max="3000" step="100" style="width:52px">
+            ms
+        </label>
+        <div class="sep"></div>
+        <button class="primary" onclick="openStats()">📊 Analizza</button>
+        <button class="danger" onclick="resetEvents()">🗑 Reset</button>
+    </div>
+
+    <div id="modal" onclick="if(event.target.id==='modal')closeStats()">
+        <div class="box">
+            <div class="hdr">
+                <h2>⚙ ANALISI CALIBRAZIONE</h2>
+                <button onclick="closeStats()">✕ Close</button>
+            </div>
+            <div id="statsBody">— nessun evento —</div>
+            <h3 style="color:var(--yellow);font-size:11px;margin:10px 0 4px;letter-spacing:1px">📋 COMANDI SERIALI</h3>
+            <div class="actions">
+                <button onclick="copySnippet()">📋 Copy</button>
+                <button class="primary" onclick="sendSnippet()">📤 Invia tutti alla spada</button>
+                <button onclick="downloadSnippet()">💾 .txt</button>
+            </div>
+            <pre id="snippet">(genera dopo aver registrato i colpi)</pre>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+
+        // ── Config ───────────────────────────────────────────────────────────────────
+        const MAX_BUF = 2000;       // campioni totali in memoria
+        const VIEW_PT = 500;        // campioni visualizzati
+        const IMPULSE_FLOOR_G = 0.05; // soglia floor per integrazione impulso HP (mirror shockfilter.h IMPULSE_FLOOR_G)
+        const DBG_MAX = 200;
+        const IMP_WINDOW_MS = 70;  // finestra classificazione firmware (ms)
+        const IMP_LOOKBACK_MS = 200; // quanti ms indietro cercare il trigger (picco shockHP)
+        const BURST_WINDOW_MS = 250; // ms di raccolta burst: si usa il massimo dell'intensità
+
+        // ── DOM helpers ──────────────────────────────────────────────────────────────
+        const $ = id => document.getElementById(id);
+
+        // ── Debug log ────────────────────────────────────────────────────────────────
+        const dbgEl = $('dbg-log');
+        let dbgN = 0;
+        function dbg(msg, cls = 'info') {
+            const ts = new Date().toTimeString().slice(0, 8);
+            const d = document.createElement('div');
+            d.className = cls;
+            d.textContent = `[${ts}] ${msg}`;
+            dbgEl.appendChild(d);
+            dbgN++;
+            if (dbgN > DBG_MAX) dbgEl.removeChild(dbgEl.firstChild);
+            dbgEl.scrollTop = dbgEl.scrollHeight;
+        }
+        function clearLog() { dbgEl.innerHTML = ''; dbgN = 0; }
+
+        // ── Buffers ──────────────────────────────────────────────────────────────────
+        const B = {
+            t: [], ax: [], ay: [], az: [], mag: [],
+            gx: [], gy: [], gz: [], gxz: [],
+            shk: [], intensity: [], impulse: []
+        };
+        function push(s) {
+            for (const k of Object.keys(B)) {
+                B[k].push(s[k]);
+                if (B[k].length > MAX_BUF) B[k].shift();
+            }
+        }
+        function clearBufs() { for (const k of Object.keys(B)) B[k].length = 0; }
+
+        // ── Plot (canvas nativo, no CDN) ─────────────────────────────────────────────
+        class Plot {
+            constructor(canvas) {
+                this.c = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.dpr = window.devicePixelRatio || 1;
+                this.series = [];     // [{key, color, w}]
+                this.thresholds = []; // [{getValue, color, label, decimals, normKey}]
+                this.markers = null;  // key con valori sparse 0..100 (intensity)
+                this.yMin = null;     // null = auto
+                this.yMax = null;
+                this.padL = 36; this.padR = 8; this.padT = 6; this.padB = 16;
+                this._hoverIdx = null;
+                this.normZone = null; // {seriesKey, frac} — scala secondaria nella zona inferiore
+                this._resize();
+                new ResizeObserver(() => this._resize()).observe(canvas);
+            }
+            _resize() {
+                const r = this.c.getBoundingClientRect();
+                this.c.width = Math.max(20, r.width * this.dpr);
+                this.c.height = Math.max(20, r.height * this.dpr);
+                this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+                this.W = r.width; this.H = r.height;
+            }
+            addSeries(key, color, w = 1.5) { this.series.push({ key, color, w, hidden: false }); return this; }
+            setMarkers(key) { this.markers = key; this.markersHidden = false; return this; }
+            setRange(min, max) { this.yMin = min; this.yMax = max; return this; }
+            setThreshold(getValue, color, label, decimals = 0, normKey = null, intensityScale = false) { this.thresholds.push({ getValue, color, label, decimals, normKey, intensityScale }); return this; }
+            setNormZone(seriesKey, frac = 0.30) { this.normZone = { seriesKey, frac, max: 0 }; return this; }
+            toggleSeries(key) {
+                if (key === '_markers') { this.markersHidden = !this.markersHidden; return this.markersHidden; }
+                for (const sr of this.series) {
+                    if (sr.key === key) { sr.hidden = !sr.hidden; return sr.hidden; }
+                }
+                return false;
+            }
+            draw() {
+                const ctx = this.ctx;
+                const n = B.t.length;
+                const win = Math.min(VIEW_PT, n);
+                const s = n - win;
+                ctx.fillStyle = '#10131e';
+                ctx.fillRect(0, 0, this.W, this.H);
+                if (win < 2) { this._drawAxes(0, 1); return; }
+
+                // auto-scale Y se non fissato (ignora serie nascoste e serie con scala propria)
+                let mn = +Infinity, mx = -Infinity;
+                for (const sr of this.series) {
+                    if (sr.hidden) continue;
+                    if (this.normZone && sr.key === this.normZone.seriesKey) continue;
+                    const arr = B[sr.key];
+                    for (let i = s; i < n; i++) {
+                        const v = arr[i];
+                        if (v < mn) mn = v;
+                        if (v > mx) mx = v;
+                    }
+                }
+                if (!isFinite(mn) || !isFinite(mx)) { mn = 0; mx = 1; }
+                if (this.yMin !== null) mn = this.yMin;
+                if (this.yMax !== null) mx = this.yMax;
+                if (!isFinite(mn) || !isFinite(mx) || mn === mx) { mn = mn - 1; mx = mx + 1; }
+                // headroom
+                const span = mx - mn;
+                mn -= span * 0.05; mx += span * 0.05;
+
+                this._drawAxes(mn, mx);
+
+                const x0 = this.padL, y0 = this.padT;
+                const w = this.W - this.padL - this.padR;
+                const h = this.H - this.padT - this.padB;
+                const xOf = i => x0 + (i / (win - 1)) * w;
+                const yOf = v => y0 + h - ((v - mn) / (mx - mn)) * h;
+
+                // ── Scala secondaria (normZone) per la serie impulso ──────────────────
+                let normYOf = null;
+                let normZoneTop = 0;
+                if (this.normZone) {
+                    const nzArr = B[this.normZone.seriesKey];
+                    if (nzArr) {
+                        let nzMax = 0;
+                        for (let i = s; i < n; i++) if (nzArr[i] > nzMax) nzMax = nzArr[i];
+                        // 100% = massimo impulso osservato; soglie fuori scala non vengono disegnate
+                        nzMax = Math.max(nzMax, 0.001) * 1.10; // 10% headroom sopra il picco
+                        this.normZone.max = nzMax;
+                        const zH = h * this.normZone.frac;
+                        normZoneTop = y0 + h - zH;
+                        // zona leggera di sfondo
+                        ctx.fillStyle = 'rgba(192,132,252,0.04)';
+                        ctx.fillRect(x0, normZoneTop, w, zH);
+                        // linea separatrice
+                        ctx.strokeStyle = 'rgba(192,132,252,0.18)';
+                        ctx.setLineDash([2, 5]);
+                        ctx.lineWidth = 0.5;
+                        ctx.beginPath(); ctx.moveTo(x0, normZoneTop); ctx.lineTo(x0 + w, normZoneTop); ctx.stroke();
+                        ctx.setLineDash([]);
+                        // etichetta scala (max) sulla sinistra
+                        ctx.font = '8px Consolas,monospace';
+                        ctx.fillStyle = 'rgba(192,132,252,0.55)';
+                        ctx.textAlign = 'right';
+                        ctx.textBaseline = 'top';
+                        ctx.fillText(nzMax.toFixed(3) + 'g·s', x0 - 2, normZoneTop + 1);
+                        ctx.fillText('0', x0 - 2, y0 + h - 10);
+                        ctx.textBaseline = 'middle';
+                        normYOf = v => Math.max(normZoneTop, Math.min(y0 + h, normZoneTop + zH * (1 - v / nzMax)));
+                    }
+                }
+
+                for (const sr of this.series) {
+                    if (sr.hidden) continue;
+                    const arr = B[sr.key];
+                    const useNorm = normYOf && this.normZone && sr.key === this.normZone.seriesKey;
+                    const yFn = useNorm ? normYOf : yOf;
+                    ctx.strokeStyle = sr.color;
+                    ctx.lineWidth = sr.w;
+                    ctx.beginPath();
+                    for (let i = 0; i < win; i++) {
+                        const v = arr[s + i];
+                        const x = xOf(i), y = yFn(v);
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                }
+
+                // soglie orizzontali (array, ciascuna con label e decimali configurabili)
+                for (const thr of this.thresholds) {
+                    const v = thr.getValue();
+                    if (v == null || !isFinite(v)) continue;
+                    let y, labelStr;
+                    if (thr.intensityScale) {
+                        // posizione fissa: v è intensity 0-100, stessa formula dei marker
+                        if (v < 0 || v > 100) continue;
+                        y = y0 + h * (1 - v / 100);
+                        labelStr = thr.label + ' ' + v.toFixed(thr.decimals) + '%';
+                    } else if (thr.normKey && normYOf && this.normZone && thr.normKey === this.normZone.seriesKey) {
+                        if (v < 0 || v > this.normZone.max) continue;
+                        y = normYOf(v);
+                        labelStr = thr.label + ' ' + v.toFixed(thr.decimals);
+                    } else {
+                        if (v < mn || v > mx) continue;
+                        y = yOf(v);
+                        labelStr = thr.label + ' ' + v.toFixed(thr.decimals);
+                    }
+                    ctx.strokeStyle = thr.color;
+                    ctx.setLineDash([5, 4]);
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.font = '9px Consolas,monospace';
+                    ctx.fillStyle = thr.color;
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(labelStr, x0 + 4, y - 6);
+                }
+
+                // markers (intensity > 0)
+                if (this.markers && !this.markersHidden) {
+                    const arr = B[this.markers];
+                    ctx.fillStyle = '#00d4aa';
+                    for (let i = 0; i < win; i++) {
+                        const v = arr[s + i];
+                        if (v > 0) {
+                            const x = xOf(i);
+                            const y = yOf(mn + (mx - mn) * (v / 100));
+                            ctx.beginPath();
+                            ctx.arc(x, y, 3, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.fillRect(x - 0.5, yOf(mn), 1, h);
+                        }
+                    }
+                }
+
+                // crosshair verticale al sample hover
+                if (this._hoverIdx !== null) {
+                    const xi = this._hoverIdx - s;
+                    if (xi >= 0 && xi < win) {
+                        const cx = xOf(xi);
+                        ctx.strokeStyle = 'rgba(255,255,255,.22)';
+                        ctx.setLineDash([3, 3]);
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(cx, y0);
+                        ctx.lineTo(cx, y0 + h);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                        for (const sr of this.series) {
+                            if (sr.hidden) continue;
+                            const v = B[sr.key][this._hoverIdx];
+                            if (v == null) continue;
+                            const useNorm = normYOf && this.normZone && sr.key === this.normZone.seriesKey;
+                            ctx.fillStyle = sr.color;
+                            ctx.beginPath();
+                            ctx.arc(cx, useNorm ? normYOf(v) : yOf(v), 3.5, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                }
+            }
+            _drawAxes(mn, mx) {
+                const ctx = this.ctx;
+                const x0 = this.padL, y0 = this.padT;
+                const w = this.W - this.padL - this.padR;
+                const h = this.H - this.padT - this.padB;
+                ctx.strokeStyle = '#192540';
+                ctx.lineWidth = 1;
+                ctx.font = '9px Consolas,monospace';
+                ctx.fillStyle = '#506a8a';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                // 4 ticks orizzontali
+                for (let i = 0; i <= 4; i++) {
+                    const y = y0 + (h * i / 4);
+                    const v = mx - (mx - mn) * (i / 4);
+                    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke();
+                    ctx.fillText(v.toFixed(Math.abs(v) > 100 ? 0 : 2), x0 - 3, y);
+                }
+                ctx.strokeStyle = '#1f3258';
+                ctx.beginPath();
+                ctx.moveTo(x0, y0); ctx.lineTo(x0, y0 + h); ctx.lineTo(x0 + w, y0 + h);
+                ctx.stroke();
+            }
+        }
+
+        const pAcc = new Plot($('cAcc'))
+            .addSeries('ax', '#f05050')
+            .addSeries('ay', '#50e080')
+            .addSeries('az', '#5090ff')
+            .addSeries('mag', '#ffffff', 2);
+
+        const pGyr = new Plot($('cGyr'))
+            .addSeries('gx', '#f05050')
+            .addSeries('gy', '#50e080')
+            .addSeries('gz', '#5090ff')
+            .addSeries('gxz', '#ffffff', 2);
+
+        let SHOCK_TRIGGER_G = 0.60;   // soglia trigger shock live (g), mirror firmware default
+        // Bucket fissi dello shock detector (_shockImpulseToIntensity in clashsensor.cpp):
+        // light 1..33, medium 34..66, strong 67..99, cap 100.
+        let IMP_THR = {
+            L: null, M: null, S: null,        // soglie g·s lette da clash_explain
+            L_I: 34, M_I: 67, S_I: 100
+        };      // inizio banda intensity (fisso, non dipende dalle soglie)
+
+        const pImp = new Plot($('cImp'))
+            .addSeries('impulse', '#c084fc', 2)
+            .addSeries('shk', '#ff8c00', 1.2)
+            .setMarkers('intensity')
+            .setThreshold(() => SHOCK_TRIGGER_G, 'rgba(255,80,80,0.7)', 'trigger', 2)
+            .setThreshold(() => IMP_THR.L_I, '#42d77d', 'light', 0, null, true)
+            .setThreshold(() => IMP_THR.M_I, '#ffb834', 'medium', 0, null, true)
+            .setThreshold(() => IMP_THR.S_I, '#ff6050', 'strong', 0, null, true);
+
+        const PLOTS = [pAcc, pGyr, pImp];
+        let dirty = false;
+        function schedRender() {
+            if (dirty) return;
+            dirty = true;
+            requestAnimationFrame(() => {
+                dirty = false;
+                for (const p of PLOTS) p.draw();
+            });
+        }
+
+        // ── Real-time impulse (continuous, per grafico) ───────────────────────────────
+        let _impAcc = 0, _impActive = false, _impLastMs = 0, _impDisplay = 0;
+        function updateImpulse(t_ms, shk) {
+            const dtS = _impLastMs > 0 ? Math.min((t_ms - _impLastMs) / 1000, 0.1) : 0;
+            _impLastMs = t_ms;
+            if (shk >= IMPULSE_FLOOR_G) {
+                _impAcc += shk * dtS;
+                _impActive = true;
+            } else if (_impActive) {
+                _impAcc = 0;
+                _impActive = false;
+            }
+            _impDisplay = _impActive ? _impAcc : 0;
+            return _impDisplay;
+        }
+
+        // ── Windowed impulse (mirror firmware 70ms classify window) ───────────────────
+        // Cerca il picco shockHP negli ultimi IMP_LOOKBACK_MS, integra da lì per
+        // IMP_WINDOW_MS dove shockHP >= IMPULSE_FLOOR_G. Risultato in g·s.
+        // Approssimazione: il firmware integra a 1kHz sui campioni raw (shockfilter.h
+        // consumeImpulse), qui si integra sul CSV già campionato a imu_stream <hz>.
+        let _lastWindowedImp = 0;
+        function computeWindowedImpulse() {
+            const n = B.t.length;
+            if (n < 2) return 0;
+            const tNow = B.t[n - 1];
+
+            // inizio finestra di lookback
+            let iLook = n - 1;
+            while (iLook > 0 && (tNow - B.t[iLook]) < IMP_LOOKBACK_MS) iLook--;
+
+            // trigger = campione col picco shockHP nella finestra
+            let iTrig = iLook, sMax = 0;
+            for (let i = iLook; i < n; i++) {
+                if (B.shk[i] > sMax) { sMax = B.shk[i]; iTrig = i; }
+            }
+
+            // integra shockHP × dt per IMP_WINDOW_MS dal trigger
+            // NOTA: il trigger stesso usa il suo dt reale (i > 0), non 0, altrimenti il
+            // campione di picco (quello con shockHP massimo) non contribuisce all'integrale.
+            const tTrig = B.t[iTrig];
+            let acc = 0;
+            for (let i = iTrig; i < n; i++) {
+                if (B.t[i] - tTrig > IMP_WINDOW_MS) break;
+                const s = B.shk[i];
+                if (s < IMPULSE_FLOOR_G) continue;
+                const dt_ms = i > 0 ? Math.min(B.t[i] - B.t[i - 1], 50) : 0;
+                acc += s * (dt_ms / 1000);
+            }
+            return acc; // g·s
+        }
+
+        // ── Stats ────────────────────────────────────────────────────────────────────
+        let sampleCount = 0;
+        const rateQ = []; let lastTs = 0;
+
+        // Prova a parsare una riga di output clash_explain e aggiorna IMP_THR/SHOCK_TRIGGER_G + campi UI.
+        // Formato firmware (calibcontroller.cpp handleClashExplainCommand):
+        //   " TRIGGER:      picco HP >= 0.600 g  (passa-alto 120 Hz sui campioni raw a 1kHz)"
+        //   "   light  : imp >= 0.0080 g*s  -> intensity 34..66"
+        //   "   medium : imp >= 0.0250 g*s  -> intensity 67..99"
+        //   "   strong : imp >= 0.0700 g*s  -> intensity 100"
+        function _tryParseThreshold(line) {
+            let m = line.match(/TRIGGER:\s*picco HP\s*>=\s*([\d.]+)\s*g.*?passa-alto\s*([\d.]+)\s*Hz/i);
+            if (m) {
+                const trig = parseFloat(m[1]), hz = parseFloat(m[2]);
+                if (isFinite(trig) && trig > 0) {
+                    SHOCK_TRIGGER_G = trig;
+                    $('curTrigger').value = trig.toFixed(3);
+                    dbg(`Trigger shock = ${trig.toFixed(3)} g`, 'ok');
+                }
+                if (isFinite(hz) && hz > 0) $('curHpHz').value = hz.toFixed(0);
+                schedRender();
+                return true;
+            }
+
+            m = line.match(/(light|medium|strong)\s*:\s*imp\s*>=\s*([\d.]+)/i);
+            if (!m) return false;
+            const v = parseFloat(m[2]);
+            if (!isFinite(v) || v <= 0) return false;
+            const kind = m[1].toLowerCase();
+            if (kind === 'light') {
+                IMP_THR.L = v;
+                $('curImpL').value = v.toFixed(4);
+                dbg(`Soglia light  = ${v.toFixed(4)} g·s → intensity 34..66`, 'ok');
+            } else if (kind === 'medium') {
+                IMP_THR.M = v;
+                $('curImpM').value = v.toFixed(4);
+                dbg(`Soglia medium = ${v.toFixed(4)} g·s → intensity 67..99`, 'ok');
+            } else if (kind === 'strong') {
+                IMP_THR.S = v;
+                $('curImpS').value = v.toFixed(4);
+                dbg(`Soglia strong = ${v.toFixed(4)} g·s → intensity 100`, 'ok');
+            }
+            schedRender();
+            return true;
+        }
+
+        function parseLine(raw) {
+            let line = raw.trim();
+            if (!line) return;
+
+            // Strip prefisso debug "[DEBUG] " o "[STREAM_DBG] " ecc. se il firmware è in debug mode.
+            // Es: "[DEBUG] 123456,0.12,..." → "123456,0.12,..."
+            // Lo strip avviene PRIMA di qualsiasi altro check, così i dati CSV raggiungono il parser.
+            const dbgPfx = line.match(/^\[[A-Z_]+\]\s+([\d].*)/);
+            if (dbgPfx) line = dbgPfx[1];
+
+            // Tenta parsing soglie da clash_explain (lo fa prima di tutto il resto)
+            _tryParseThreshold(line);
+            if (line.startsWith('[') || line.startsWith('!') || line.startsWith('-')) {
+                const cls = line.includes('ERROR') ? 'err'
+                    : line.includes('WARN') ? 'warn'
+                        : line.includes('OK') ? 'ok'
+                            : 'fw';
+                dbg('FW: ' + line.slice(0, 140), cls);
+                return;
+            }
+            const p = line.split(',');
+            if (p.length < 11) {
+                // Riga di testo firmware non-CSV: mostrata nel log (utile per clash_explain, ecc.)
+                if (line.length > 0) dbg('FW: ' + line.slice(0, 160), 'fw');
+                return;
+            }
+            const n = p.map(Number);
+            if (n.some(isNaN)) {
+                // Log diagnostico: mostra la prima riga che fallisce (poi tace per non spammare)
+                if (!parseLine._nanWarn) {
+                    parseLine._nanWarn = true;
+                    dbg(`⚠ CSV NaN - formato inatteso: "${line.slice(0, 100)}"`, 'warn');
+                    dbg('Verifica che il firmware stia trasmettendo il CSV atteso (12 campi).', 'warn');
+                }
+                return;
+            }
+            parseLine._nanWarn = false; // reset se una riga valida arriva
+
+            const [t_ms, ax, ay, az, gx, gy, gz, mag, gxz, , shk] = n;
+            const intensity = p.length >= 12 ? n[11] : 0;
+            const impulse = updateImpulse(t_ms, shk);
+
+            push({ t: t_ms, ax, ay, az, mag, gx, gy, gz, gxz, shk, intensity, impulse });
+            sampleCount++;
+
+            // stats
+            $('s_mag').textContent = mag.toFixed(2);
+            $('s_gxz').textContent = gxz.toFixed(0);
+            $('s_shk').textContent = shk.toFixed(3);
+            $('s_int').textContent = intensity || '-';
+            $('s_imp').textContent = _lastWindowedImp > 0 ? _lastWindowedImp.toFixed(4) : '-';
+            $('s_cnt').textContent = sampleCount;
+
+            // sample rate
+            const now = Date.now();
+            if (lastTs > 0) {
+                rateQ.push(now - lastTs);
+                if (rateQ.length > 30) rateQ.shift();
+                const avg = rateQ.reduce((a, b) => a + b, 0) / rateQ.length;
+                const rb = $('rateBadge');
+                rb.style.display = '';
+                rb.textContent = (1000 / avg).toFixed(1) + ' Hz';
+            }
+            lastTs = now;
+
+            if (intensity > 0) {
+                onClashDetected(intensity);
+            }
+
+            schedRender();
+        }
+
+        // ── Recording (clash calibration) ────────────────────────────────────────────
+        const TUNE = { L: [], M: [], S: [] };
+        const TUNE_LABELS = { L: 'Light', M: 'Medium', S: 'Strong' };
+        let recActive = null;       // 'L'|'M'|'S'|null
+        let recTarget = 0;
+        let lastClashCaptureMs = 0;
+
+        function setRecStatus() {
+            const el = $('recStatus');
+            if (recActive) {
+                el.classList.add('live');
+                el.textContent = `🔴 REC ${TUNE_LABELS[recActive]} ${TUNE[recActive].length}/${recTarget}`;
+                $('btnStop').style.display = '';
+            } else {
+                el.classList.remove('live');
+                el.textContent = '— idle —';
+                $('btnStop').style.display = 'none';
+            }
+            for (const k of ['L', 'M', 'S']) {
+                const c = $('cnt' + k);
+                const n = TUNE[k].length;
+                c.textContent = n;
+                c.classList.toggle('zero', n === 0);
+                c.classList.toggle('full', n > 0);
+            }
+        }
+
+        function startRec(bucket) {
+            if (!connected) { dbg('Connetti la spada prima di registrare', 'warn'); return; }
+            const hz = parseFloat($('rateBadge').textContent) || 0;
+            if (hz > 0 && hz < 200) {
+                dbg(`⚠ Rate attuale: ${hz.toFixed(0)} Hz. Per calibrazione usa ≥200 Hz (premi 400Hz).`, 'warn');
+            }
+            recActive = bucket;
+            recTarget = parseInt($('tgt' + bucket).value) || 5;
+            TUNE[bucket].length = 0;
+            dbg(`▶ REC ${TUNE_LABELS[bucket]} target=${recTarget}: colpisci ora`, 'ok');
+            setRecStatus();
+        }
+
+        function stopRec() {
+            if (recActive) {
+                dbg(`■ Stop REC ${TUNE_LABELS[recActive]} (${TUNE[recActive].length} catturati)`, 'warn');
+                recActive = null;
+                setRecStatus();
+            }
+        }
+
+        // Raccoglie un burst di eventi intensity per BURST_WINDOW_MS e usa il massimo.
+        // Evita che un primo rilevamento debole (es. intensity=1) venga registrato
+        // invece del picco reale che arriva subito dopo (es. intensity=65).
+        let _burstTimer = null;
+        let _burstMaxIntensity = 0;
+
+        function onClashDetected(intensity) {
+            if (_burstTimer !== null) {
+                // Burst già aperto: aggiorna il massimo e resetta il timer
+                if (intensity > _burstMaxIntensity) _burstMaxIntensity = intensity;
+                clearTimeout(_burstTimer);
+                _burstTimer = setTimeout(_commitBurst, BURST_WINDOW_MS);
+                return;
+            }
+            // Debounce inter-colpo
+            const now = Date.now();
+            const debounce = parseInt($('debounceMs').value) || 800;
+            if (now - lastClashCaptureMs < debounce) return;
+
+            // Avvia nuovo burst
+            _burstMaxIntensity = intensity;
+            _burstTimer = setTimeout(_commitBurst, BURST_WINDOW_MS);
+        }
+
+        function _commitBurst() {
+            _burstTimer = null;
+            const intensity = _burstMaxIntensity;
+            lastClashCaptureMs = Date.now();
+
+            const imp = computeWindowedImpulse();
+            _lastWindowedImp = imp;
+            $('s_imp').textContent = imp.toFixed(4);
+
+            dbg(`CLASH intensity=${intensity} imp=${imp.toFixed(4)} g·s`, 'clash');
+
+            if (!recActive) return;
+
+            const n = B.t.length;
+            const lookback = Math.min(50, n);
+            let peakMag = 0, peakShock = 0;
+            for (let i = n - lookback; i < n; i++) {
+                if (B.mag[i] > peakMag) peakMag = B.mag[i];
+                if (B.shk[i] > peakShock) peakShock = B.shk[i];
+            }
+
+            const ev = { t: lastClashCaptureMs, peakMag, peakShock, impulseGs: imp, intensity };
+            TUNE[recActive].push(ev);
+            dbg(`  ✓ ${TUNE_LABELS[recActive]} #${TUNE[recActive].length}: |a|=${peakMag.toFixed(2)} shock=${peakShock.toFixed(3)}g imp=${imp.toFixed(4)}g·s I=${intensity}`, 'ok');
+            setRecStatus();
+
+            if (TUNE[recActive].length >= recTarget) {
+                dbg(`✓ Raggiunto target ${recTarget} colpi ${TUNE_LABELS[recActive]}`, 'ok');
+                recActive = null;
+                setRecStatus();
+            }
+        }
+
+        function resetEvents() {
+            if (!confirm('Cancellare tutti gli eventi registrati?')) return;
+            TUNE.L.length = 0; TUNE.M.length = 0; TUNE.S.length = 0;
+            setRecStatus();
+            dbg('🗑 Eventi cancellati', 'warn');
+        }
+
+        // ── Analisi statistica ───────────────────────────────────────────────────────
+        function _stats(arr) {
+            if (!arr || !arr.length) return null;
+            const sorted = [...arr].sort((a, b) => a - b);
+            const n = arr.length;
+            const at = p => sorted[Math.max(0, Math.min(n - 1, Math.floor(n * p)))];
+            return {
+                n, min: sorted[0], max: sorted[n - 1],
+                mean: arr.reduce((a, b) => a + b, 0) / n,
+                p25: at(0.25), p50: at(0.50), p75: at(0.75), p90: at(0.90),
+            };
+        }
+
+        // Back-calcola l'impulso firmware (g·s) dall'intensità (1-100) e soglie correnti.
+        // Specchia esattamente _shockImpulseToIntensity() in clashsensor.cpp:
+        //   Light  : 1-33   → max(1, (int)(33 * impGS / impL))
+        //   Medium : 34-66  → 34 + (int)(32 * (impGS - impL) / (impM - impL))
+        //   Strong : 67-99  → 67 + (int)(33 * (impGS - impM) / (impS - impM))
+        //   100            → cap (impGS ≥ impS)
+        function backCalcImpulse(intensity, impL, impM, impS) {
+            if (intensity <= 0) return 0;
+            const i = Math.max(1, Math.min(100, intensity));
+            if (i <= 33) return (i / 33) * impL;
+            if (i <= 66) return impL + ((i - 34) / 32) * (impM - impL);
+            if (i < 100) return impM + ((i - 67) / 33) * (impS - impM);
+            return impS; // 100 → a o oltre impS
+        }
+
+        // Suggerisce le 3 soglie impulso HP (g·s) e il trigger shock (g) dai colpi registrati.
+        // L'impulso viene back-calcolato dall'intensità firmware + soglie correnti:
+        // questo evita gli errori di sottocampionamento del flusso JS.
+        // Soglia = p90 × 1.1: il 90% dei colpi di quel bucket cade correttamente.
+        function suggest() {
+            const s = {};
+            const impL0 = parseFloat($('curImpL').value) || 0.008;
+            const impM0 = parseFloat($('curImpM').value) || 0.025;
+            const impS0 = parseFloat($('curImpS').value) || 0.070;
+
+            const bc = e => backCalcImpulse(e.intensity, impL0, impM0, impS0);
+            const stL = TUNE.L.length ? _stats(TUNE.L.map(bc)) : null;
+            const stM = TUNE.M.length ? _stats(TUNE.M.map(bc)) : null;
+            const stS = TUNE.S.length ? _stats(TUNE.S.map(bc)) : null;
+
+            // Soglia = p90 × 1.1 (10% di margine sopra il 90° percentile)
+            if (stL) s.impLight = Math.max(0.001, stL.p90 * 1.1);
+            if (stM) s.impMedium = Math.max(0.002, stM.p90 * 1.1);
+            if (stS) s.impStrong = Math.max(0.004, stS.p90 * 1.1);
+
+            // Forza monotonicità
+            if (s.impLight != null && s.impMedium != null && s.impMedium <= s.impLight) {
+                s.impMedium = s.impLight * 1.5;
+                s.warnMono = (s.warnMono || '') + ' Medium ≤ Light: forzato a Light×1.5.';
+            }
+            if (s.impMedium != null && s.impStrong != null && s.impStrong <= s.impMedium) {
+                s.impStrong = s.impMedium * 1.5;
+                s.warnMono = (s.warnMono || '') + ' Strong ≤ Medium: forzato a Medium×1.5.';
+            }
+
+            // trigger shock = p25 dei picchi HP dei colpi Light × 0.5, floor 0.15g.
+            // Approssimazione: il calcolo firmware (calib thresholds) usa anche una
+            // fase di swing a vuoto che qui non viene registrata — verificare con
+            // clash_probe dopo l'invio.
+            if (TUNE.L.length) {
+                const sS = _stats(TUNE.L.map(e => e.peakShock));
+                s.trigger = Math.max(0.15, sS.p25 * 0.5);
+                s._sShock = sS;
+            } else if (TUNE.M.length) {
+                const sS = _stats(TUNE.M.map(e => e.peakShock));
+                s.trigger = Math.max(0.15, sS.p25 * 0.35);
+                s._sShock = sS;
+            }
+
+            s._stL = stL; s._stM = stM; s._stS = stS;
+            s._impL0 = impL0; s._impM0 = impM0; s._impS0 = impS0;
+            return s;
+        }
+
+        function generateSnippet() {
+            const s = suggest();
+            const L = [];
+            L.push('# ────────────────────────────────────────────');
+            L.push('# EVA01 CLASH CALIB - ' + new Date().toLocaleString('it-IT'));
+            const cnt = `L=${TUNE.L.length} M=${TUNE.M.length} S=${TUNE.S.length}`;
+            L.push('# Eventi: ' + cnt);
+            if (s.warnMono) L.push('# WARNING: ' + s.warnMono);
+            L.push('# ────────────────────────────────────────────');
+            L.push('');
+            if (s.trigger != null) L.push(`threshold clash shock_trigger ${s.trigger.toFixed(3)}`);
+            if (s.impLight != null) L.push(`threshold clash shock_imp_light ${s.impLight.toFixed(4)}`);
+            if (s.impMedium != null) L.push(`threshold clash shock_imp_medium ${s.impMedium.toFixed(4)}`);
+            if (s.impStrong != null) L.push(`threshold clash shock_imp_strong ${s.impStrong.toFixed(4)}`);
+            L.push('');
+            L.push('# Salva su SD');
+            L.push('clash_sens save');
+            return { text: L.join('\n'), s };
+        }
+
+        function openStats() {
+            const r = generateSnippet();
+            const s = r.s;
+            let html = '';
+            if (TUNE.L.length + TUNE.M.length + TUNE.S.length === 0) {
+                html = '<div class="warn">⚠ nessun colpo registrato. Avvia REC e colpisci la spada.</div>';
+            } else {
+                const fmtGs = v => v == null ? '—' : v.toFixed(4);  // g·s, 4 decimali
+                const fmtS = v => v == null ? '—' : v.toFixed(4);
+                html += `<table>
+            <tr>
+                <th>Bucket</th><th>n</th>
+                <th>Intensity fw (p25 · median · p75)</th>
+                <th>Impulso fw back-calc (g·s): p25 · p50 · p75 · <b>p90</b></th>
+                <th>Shock picco (g, median)</th>
+                <th>Soglia suggerita (g·s)</th>
+            </tr>`;
+                const THRESH = { L: s.impLight, M: s.impMedium, S: s.impStrong };
+                for (const [k, st] of [['L', s._stL], ['M', s._stM], ['S', s._stS]]) {
+                    if (!st) {
+                        html += `<tr><td><b>${TUNE_LABELS[k]}</b></td><td colspan="5" style="color:var(--muted)">— non registrato —</td></tr>`;
+                        continue;
+                    }
+                    const sS = _stats(TUNE[k].map(e => e.peakShock));
+                    const sInt = _stats(TUNE[k].map(e => e.intensity));
+                    const thr = THRESH[k];
+                    html += `<tr>
+                <td><b>${TUNE_LABELS[k]}</b></td>
+                <td class="num">${st.n}</td>
+                <td class="num">${Math.round(sInt.p25)} · <b>${Math.round(sInt.p50)}</b> · ${Math.round(sInt.p75)}</td>
+                <td class="num">${fmtGs(st.p25)} · ${fmtGs(st.p50)} · ${fmtGs(st.p75)} · <b>${fmtGs(st.p90)}</b></td>
+                <td class="num">${sS ? sS.p50.toFixed(3) : '—'}</td>
+                <td class="num">${thr != null ? '<b>' + fmtS(thr) + '</b>' : '—'}</td>
+            </tr>`;
+                }
+                html += '</table>';
+                html += `<div style="font-size:10px;color:var(--muted);margin-bottom:6px">
+            Impulso back-calc: invertito da intensity+soglie correnti (416Hz firmware, preciso).
+            Soglia = p90 × 1.1 → 90% dei colpi nel bucket corretto. Soglie correnti usate:
+            L=${s._impL0?.toFixed(3)} M=${s._impM0?.toFixed(3)} S=${s._impS0?.toFixed(3)} g·s.
+        </div>`;
+                if (s.warnMono) {
+                    html += `<div class="warn">⚠ Monotonicità: ${s.warnMono}</div>`;
+                }
+            }
+            $('statsBody').innerHTML = html;
+            $('snippet').textContent = r.text;
+            $('modal').classList.add('open');
+        }
+        function closeStats() { $('modal').classList.remove('open'); }
+
+        async function copySnippet() {
+            try {
+                await navigator.clipboard.writeText($('snippet').textContent);
+                dbg('Snippet copiato negli appunti', 'ok');
+            } catch (e) { dbg('Copy fallito: ' + e.message, 'err'); }
+        }
+        function downloadSnippet() {
+            const blob = new Blob([$('snippet').textContent], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.download = 'eva01_calib_' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.txt';
+            a.href = URL.createObjectURL(blob);
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            dbg('Salvato file .txt', 'ok');
+        }
+        async function sendSnippet() {
+            if (!connected) { dbg('Non connesso', 'err'); return; }
+            const lines = $('snippet').textContent.split('\n')
+                .map(l => l.split('#')[0].trim())
+                .filter(l => l.length > 0);
+            dbg(`Invio ${lines.length} comandi alla spada...`, 'info');
+            for (const l of lines) {
+                await sendCmd(l);
+                await new Promise(r => setTimeout(r, 120));
+            }
+            dbg('✓ Tutti i comandi inviati', 'ok');
+        }
+
+        function clearCharts() {
+            clearBufs();
+            sampleCount = 0;
+            rateQ.length = 0; lastTs = 0;
+            _impAcc = 0; _impActive = false; _impLastMs = 0; _impDisplay = 0; _lastWindowedImp = 0;
+            if (_burstTimer) { clearTimeout(_burstTimer); _burstTimer = null; } _burstMaxIntensity = 0;
+            $('s_imp').textContent = '-'; $('s_cnt').textContent = '0';
+            schedRender();
+            dbg('Charts cleared', 'info');
+        }
+
+        // ── Web Serial ───────────────────────────────────────────────────────────────
+        let port = null, reader = null, writer = null, connected = false;
+        const decoder = new TextDecoder();
+        let lineBuf = '';
+
+        async function toggleConnect() { connected ? disconnect() : connect(); }
+
+        async function connect() {
+            if (!('serial' in navigator)) {
+                dbg('ERROR: Web Serial non supportato. Usa Chrome/Edge 89+', 'err');
+                alert('Web Serial non supportato.\nUsa Chrome o Edge 89+');
+                return;
+            }
+            try { port = await navigator.serial.requestPort(); }
+            catch (e) { dbg('Selezione annullata: ' + e.message, 'warn'); return; }
+
+            const baud = +$('selBaud').value;
+            try {
+                await port.open({ baudRate: baud, bufferSize: 65536 });
+                dbg(`Porta aperta @ ${baud}`, 'ok');
+            } catch (e) {
+                dbg('ERRORE apertura: ' + e.message, 'err');
+                port = null; return;
+            }
+
+            // Piccolo ritardo prima di impostare i segnali (migliora la stabilità sui driver Windows USB CDC)
+            await new Promise(r => setTimeout(r, 100));
+            try {
+                await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+                dbg('DTR/RTS set to HIGH (CDC attivo)', 'ok');
+            } catch (e) { dbg('setSignals non supportato: ' + e.message, 'warn'); }
+
+            connected = true;
+            $('btnCon').textContent = 'Disconnect';
+            $('btnCon').classList.add('primary');
+            $('connBadge').textContent = 'CONNECTED';
+            $('connBadge').className = 'badge ok';
+
+            try { writer = port.writable.getWriter(); } catch (e) { dbg('writer fail: ' + e.message, 'err'); }
+            try { reader = port.readable.getReader(); readLoop(); }
+            catch (e) { dbg('reader fail: ' + e.message, 'err'); return; }
+
+            if ($('chkAuto').checked) {
+                dbg('Auto-stream: configurazione in corso...', 'info');
+                setTimeout(async () => {
+                    if (!connected) return;
+                    await manualStartStream();
+                }, 300);
+            }
+        }
+
+        async function manualStartStream() {
+            if (!connected) { dbg('Connetti prima la spada', 'err'); return; }
+            dbg('Avvio stream: clash_explain + imu_stream 200', 'info');
+            await sendCmd('clash_explain');
+            await new Promise(r => setTimeout(r, 250));
+            if (!connected) return;
+            await sendCmd('imu_stream 200');
+        }
+
+        async function disconnect() {
+            dbg('Disconnessione...', 'warn');
+            try { if (reader) { await reader.cancel(); reader = null; } } catch (e) { }
+            try { if (writer) { writer.releaseLock(); writer = null; } } catch (e) { }
+            try { if (port) { await port.close(); port = null; } } catch (e) { }
+            connected = false;
+            $('btnCon').textContent = 'Connect';
+            $('btnCon').classList.remove('primary');
+            $('connBadge').textContent = 'DISCONNECTED';
+            $('connBadge').className = 'badge err';
+            $('rateBadge').style.display = 'none';
+            if (recActive) { recActive = null; setRecStatus(); }
+        }
+
+        async function readLoop() {
+            try {
+                for (; ;) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    if (!value || value.length === 0) continue;
+                    const showRaw = $('chkRaw').checked;
+                    if (showRaw) {
+                        dbg(`» [CDC] Ricevuti ${value.length} byte`, 'ok');
+                    }
+                    const text = decoder.decode(value, { stream: true });
+                    lineBuf += text;
+                    const lines = lineBuf.split('\n');
+                    lineBuf = lines.pop();
+                    for (const ln of lines) {
+                        if (showRaw && ln.trim()) dbg('» ' + ln.trimEnd(), 'raw');
+                        parseLine(ln);
+                    }
+                }
+            } catch (e) {
+                dbg('readLoop ERR: ' + e.message, 'err');
+                if (connected) disconnect();
+            }
+        }
+
+        async function sendCmd(cmd) {
+            if (!writer) { dbg('Writer non pronto', 'err'); return; }
+            const s = cmd.endsWith('\n') ? cmd : cmd + '\n';
+            try {
+                await writer.write(new TextEncoder().encode(s));
+                dbg('→ ' + cmd, 'info');
+            } catch (e) { dbg('Send err: ' + e.message, 'err'); }
+        }
+
+        function setRate(hz) { sendCmd('imu_stream ' + hz); }
+        function stopStream() { sendCmd('imu_stream stop'); }
+
+        async function querySoglie() {
+            if (!connected) { dbg('Non connesso — connetti la spada prima', 'err'); return; }
+            await sendCmd('clash_explain');
+            dbg('clash_explain inviato — le soglie appariranno come linee nel grafico', 'info');
+        }
+
+        // ── Soglie shock detector: set diretto via "threshold clash <type> <value>" ──
+        // Legge il valore dal campo indicato e lo invia alla spada (RAM only, serve
+        // poi "clash_sens save" / il pulsante 💾 Save per persistere su /calib.cfg).
+        const _THR_DECIMALS = { shock_trigger: 3, shock_imp_light: 4, shock_imp_medium: 4, shock_imp_strong: 4, shock_hp_hz: 0 };
+
+        async function sendThreshold(type, inputId) {
+            if (!connected) { dbg('Non connesso', 'err'); return; }
+            const v = parseFloat($(inputId).value);
+            if (!isFinite(v) || v <= 0) { dbg('Valore non valido', 'err'); return; }
+            const dec = _THR_DECIMALS[type] ?? 3;
+            await sendCmd(`threshold clash ${type} ${v.toFixed(dec)}`);
+            dbg(`${type} = ${v.toFixed(dec)} inviato (RAM only — usa "clash_sens save" per persistere)`, 'warn');
+            if (type === 'shock_trigger') SHOCK_TRIGGER_G = v;
+            schedRender();
+        }
+
+        async function sendAllThresholds() {
+            if (!connected) { dbg('Non connesso', 'err'); return; }
+            const order = [
+                ['shock_trigger', 'curTrigger'],
+                ['shock_imp_light', 'curImpL'],
+                ['shock_imp_medium', 'curImpM'],
+                ['shock_imp_strong', 'curImpS'],
+            ];
+            for (const [type, id] of order) {
+                await sendThreshold(type, id);
+                await new Promise(r => setTimeout(r, 120));
+            }
+            dbg('✓ Tutte le soglie shock inviate. Usa 💾 Save per persistere.', 'ok');
+        }
+
+        async function sendSensScale() {
+            if (!connected) { dbg('Non connesso', 'err'); return; }
+            const f = parseFloat($('sensScale').value);
+            if (!isFinite(f) || f <= 0) { dbg('Fattore non valido', 'err'); return; }
+            await sendCmd(`clash_sens scale ${f.toFixed(3)}`);
+            dbg(`clash_sens scale ${f.toFixed(3)} inviato (trigger + L/M/S) — rileggi con 📖 Soglie`, 'warn');
+        }
+
+        function sendManual() {
+            const inp = $('cmdInput');
+            const cmd = inp.value.trim();
+            if (!cmd) return;
+            sendCmd(cmd);
+            inp.value = '';
+        }
+
+        // ── CSV Export ───────────────────────────────────────────────────────────────
+        function downloadCSV() {
+            const n = B.t.length;
+            if (n === 0) { dbg('Nessun dato da esportare', 'warn'); return; }
+            const hdr = 't_ms,ax,ay,az,gx,gy,gz,mag,gxz,shockHP,intensity,impulse';
+            const rows = [hdr];
+            for (let i = 0; i < n; i++) {
+                rows.push([
+                    B.t[i].toFixed(0),
+                    B.ax[i].toFixed(4), B.ay[i].toFixed(4), B.az[i].toFixed(4),
+                    B.gx[i].toFixed(2), B.gy[i].toFixed(2), B.gz[i].toFixed(2),
+                    B.mag[i].toFixed(4), B.gxz[i].toFixed(2),
+                    B.shk[i].toFixed(3), B.intensity[i].toFixed(0),
+                    B.impulse[i].toFixed(6)
+                ].join(','));
+            }
+            const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+            const a = document.createElement('a');
+            a.download = 'eva01_imu_' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.csv';
+            a.href = URL.createObjectURL(blob);
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            dbg(`CSV esportato: ${n} campioni`, 'ok');
+        }
+
+        // ── Crosshair + tooltip ──────────────────────────────────────────────────────
+        const _tooltip = document.createElement('div');
+        _tooltip.id = 'tooltip';
+        document.body.appendChild(_tooltip);
+
+        const _SER_LABELS = { ax: 'ax', ay: 'ay', az: 'az', mag: '|a|', gx: 'gx', gy: 'gy', gz: 'gz', gxz: '|gXZ|', impulse: 'imp', shk: 'shockHP' };
+        const _SER_UNITS = { ax: 'g', ay: 'g', az: 'g', mag: 'g', gx: '°/s', gy: '°/s', gz: '°/s', gxz: '°/s', impulse: 'g·s', shk: 'g' };
+        const _SER_DEC = { ax: 3, ay: 3, az: 3, mag: 3, gx: 0, gy: 0, gz: 0, gxz: 0, impulse: 5, shk: 3 };
+
+        function _showTooltip(e, plot) {
+            const i = plot._hoverIdx;
+            if (i === null || i < 0 || i >= B.t.length) { _tooltip.style.display = 'none'; return; }
+            let html = `<div class="tts">t = ${B.t[i].toFixed(0)} ms</div>`;
+            for (const sr of plot.series) {
+                if (sr.hidden) continue;
+                const v = B[sr.key] ? B[sr.key][i] : null;
+                if (v == null) continue;
+                const lbl = _SER_LABELS[sr.key] || sr.key;
+                const unit = _SER_UNITS[sr.key] || '';
+                const dec = _SER_DEC[sr.key] ?? 3;
+                html += `<div class="trow"><span class="tdot" style="background:${sr.color}"></span><span class="tlbl">${lbl}</span><span class="tval">${v.toFixed(dec)}</span><span class="tunit">${unit}</span></div>`;
+            }
+            if (plot.markers && !plot.markersHidden) {
+                const v = B[plot.markers] ? B[plot.markers][i] : 0;
+                if (v > 0) html += `<div class="trow"><span class="tdot" style="background:#00d4aa"></span><span class="tlbl">clash I</span><span class="tval">${v}</span><span class="tunit"></span></div>`;
+            }
+            _tooltip.innerHTML = html;
+            _tooltip.style.display = 'block';
+            const tw = _tooltip.offsetWidth, th = _tooltip.offsetHeight;
+            const tx = (e.clientX + 16 + tw > window.innerWidth) ? e.clientX - tw - 10 : e.clientX + 16;
+            const ty = Math.max(4, Math.min(e.clientY - th / 2, window.innerHeight - th - 4));
+            _tooltip.style.left = tx + 'px';
+            _tooltip.style.top = ty + 'px';
+        }
+
+        function _setupCrosshair(plot, canvas) {
+            canvas.addEventListener('mousemove', e => {
+                const rect = canvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const n = B.t.length;
+                const win = Math.min(VIEW_PT, n);
+                const plotW = rect.width - plot.padL - plot.padR;
+                if (win < 2 || mx < plot.padL || mx > rect.width - plot.padR) {
+                    plot._hoverIdx = null;
+                    _tooltip.style.display = 'none';
+                } else {
+                    const frac = Math.max(0, Math.min(1, (mx - plot.padL) / plotW));
+                    plot._hoverIdx = (n - win) + Math.round(frac * (win - 1));
+                    _showTooltip(e, plot);
+                }
+                schedRender();
+            });
+            canvas.addEventListener('mouseleave', () => {
+                plot._hoverIdx = null;
+                _tooltip.style.display = 'none';
+                schedRender();
+            });
+        }
+
+        // ── Init ─────────────────────────────────────────────────────────────────────
+        const PLOT_MAP = { A: pAcc, G: pGyr, I: pImp };
+        document.querySelectorAll('.cp h3 .lg').forEach(el => {
+            el.addEventListener('click', () => {
+                const p = PLOT_MAP[el.dataset.p];
+                if (!p) return;
+                const off = p.toggleSeries(el.dataset.k);
+                el.classList.toggle('off', !!off);
+                schedRender();
+            });
+        });
+
+        _setupCrosshair(pAcc, $('cAcc'));
+        _setupCrosshair(pGyr, $('cGyr'));
+        _setupCrosshair(pImp, $('cImp'));
+
+        dbg('Pronto. Connetti la spada per iniziare.', 'info');
+        setRecStatus();
+        schedRender();
+    </script>
+</body>
+
+</html>
